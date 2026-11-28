@@ -486,7 +486,10 @@ export function openOrderSheet(dish, meta = {}) {
 
   function showQr() {
     phase = 'qr';
-    const qr = makeQr(eggText());
+    // 二维码里放站点地址，微信/相机扫码都能直接打开 Demo。
+    // 换域名时只改这一行即可。
+    const SITE_URL = 'https://nyco1d.github.io/lunch-decider/';
+    const qr = makeQr(SITE_URL);
     sheet.classList.add('is-done');
     sheet.innerHTML = `
       <div class="os-grab" aria-hidden="true"></div>
