@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-light="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="按你的口味筛出三道菜，撕开卡包揭晓今天吃哪一道。">
+  <meta property="og:title" content="今天吃啥 · 外卖卡池">
+  <meta property="og:description" content="算法先算，卡面只负责揭晓：撕开封条，按你的口味筛出候选。">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23201510'/><circle cx='16' cy='16' r='7' fill='none' stroke='%23ffb35c' stroke-width='2.2'/></svg>">
+  <title>今天吃啥 · 外卖卡池</title>
+  <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="src/order-sheet.css">
+</head>
+<body>
+  <h1 class="sr-only">今天吃啥 · 外卖卡池</h1>
+
+  <!-- 顶部字标 + 右上角灯光/音效工具簇 -->
+  <header class="top-bar">
+    <div class="brand-stage-crest" aria-hidden="true">
+      <b class="brand-wordmark" style="display:inline-block;font:800 15px/1 'PingFang SC','Microsoft YaHei',sans-serif;letter-spacing:.22em;color:#f6efe2;">今天吃啥</b>
+    </div>
+
+    <div class="utility-cluster">
+      <button class="util-btn mode-btn" id="themeModeBtn" type="button" aria-label="切换舞台灯光模式">
+        <svg class="icon-mode" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+          <g class="icon-darkroom" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <path d="M10 2.5v2.2M6 4.2l1.2 1.8M14 4.2l-1.2 1.8"/>
+            <path d="M5.2 15.5h9.6L12.6 8H7.4z" fill="currentColor" fill-opacity="0.18"/>
+          </g>
+          <g class="icon-daylight" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="10" cy="10" r="3.4"/>
+            <path d="M10 2.4v2M10 15.6v2M2.4 10h2M15.6 10h2M4.6 4.6l1.4 1.4M14 14l1.4 1.4M15.4 4.6 14 6M6 14l-1.4 1.4"/>
+          </g>
+          <g class="icon-bubble" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.4c3.7 0 6.7 2.4 6.7 5.3 0 2.9-3 5.3-6.7 5.3-.66 0-1.3-.07-1.9-.2L4.7 15.5l.85-2.75C4.3 11.7 3.3 10.3 3.3 8.7c0-2.9 3-5.3 6.7-5.3z"/>
+            <circle cx="7.6" cy="4" r="1.05" fill="currentColor" stroke="none"/>
+            <circle cx="12.4" cy="4" r="1.05" fill="currentColor" stroke="none"/>
+          </g>
+        </svg>
+        <span id="themeModeLabel">暗房聚光</span>
+      </button>
+
+      <button class="util-btn mute-btn" id="muteBtn" type="button" aria-label="静音切换" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+          <path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z" fill="currentColor"/>
+          <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <g class="icon-sound-on">
+              <path d="M15.5 9.2a4 4 0 0 1 0 5.6"/>
+              <path d="M18.2 6.8a7.5 7.5 0 0 1 0 10.4"/>
+            </g>
+            <g class="icon-sound-off">
+              <path d="m15.5 9.5 5 5m0-5-5 5"/>
+            </g>
+          </g>
+        </svg>
+      </button>
+
+      <button class="util-btn reset-btn" id="resetBtn" type="button" aria-label="重置所有内容" title="清空偏好与记录，回到初次进入">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M4.2 12a7.8 7.8 0 1 0 2.55-5.72" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M3.6 5.4v5.4h5.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="audio-pop" id="audioPop" hidden>
+        <div class="ap-row">
+          <span class="ap-label">音效</span>
+          <button class="ap-toggle" id="apMute" type="button" aria-pressed="false">开</button>
+        </div>
+        <div class="ap-row">
+          <span class="ap-label">背景音乐</span>
+          <input type="file" id="apFile" accept="audio/*" hidden>
+          <button class="ap-btn" id="apPick" type="button">选文件</button>
+        </div>
+        <div class="ap-music" id="apMusic" hidden>
+          <div class="ap-name" id="apName">未选择</div>
+          <input class="ap-range" id="apSeek" type="range" min="0" max="1000" value="0" aria-label="播放进度">
+          <div class="ap-bottom">
+            <button class="ap-btn ap-play" id="apPlay" type="button">播放</button>
+            <span class="ap-vol-icon">Vol</span>
+            <input class="ap-range ap-vol" id="apVol" type="range" min="0" max="100" value="62" aria-label="音量">
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 高罕出货横幅 -->
+  <div class="pull-banner" id="pullBanner" aria-live="polite" hidden>
+    <span class="banner-kicker" id="bannerKicker">PRISM ARCHIVE</span>
+    <strong class="banner-title" id="bannerTitle">欧皇全闪包降临</strong>
+  </div>
+
+  <!-- 建筑光学玻璃三维舞台 -->
+  <main class="stage" id="stage">
+    <div class="stage-backdrop" aria-hidden="true">
+      <svg class="stage-bubble-svg" viewBox="0 0 2000 1080" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <clipPath id="bubbleClip">
+          <path id="clipPathEl" d="M70,0 L1930,0 Q2000,0 2000,70 L2000,930 Q2000,1000 1930,1000 L70,1000 Q0,1000 0,930 L0,70 Q0,0 70,0 Z"/>
+        </clipPath>
+      </defs>
+      <path class="bubble-fill" d="M70,0 L1930,0 Q2000,0 2000,70 L2000,930 Q2000,1000 1930,1000 L900,1000 L800,1072 L700,1000 L70,1000 Q0,1000 0,930 L0,70 Q0,0 70,0 Z" fill="#fdf8ee"/>
+      <image href="assets/scene/kitchen-v7.png" x="0" y="0" width="2000" height="1000" preserveAspectRatio="xMidYMid slice" clip-path="url(#bubbleClip)"/>
+      <path class="bubble-outline" d="M70,0 L1930,0 Q2000,0 2000,70 L2000,930 Q2000,1000 1930,1000 L900,1000 L800,1072 L700,1000 L70,1000 Q0,1000 0,930 L0,70 Q0,0 70,0 Z" fill="none" stroke="#fdf8ee" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+      <path class="bubble-shine" d="M70,0 L1930,0 Q2000,0 2000,70 L2000,930 Q2000,1000 1930,1000 L900,1000 L800,1072 L700,1000 L70,1000 Q0,1000 0,930 L0,70 Q0,0 70,0 Z" fill="none" stroke="rgba(255,255,255,.95)" stroke-width="5" stroke-linecap="round" stroke-dasharray="110 700"/>
+    </svg>
+      <i class="bubble-wash" aria-hidden="true"></i>
+      <div class="stage-steam" aria-hidden="true">
+        <i class="bsteam" style="--x:16%;--y:19%;--d:0.0s"></i>
+        <i class="bsteam" style="--x:16%;--y:19%;--d:1.6s"></i>
+        <i class="bsteam" style="--x:35%;--y:21%;--d:0.5s"></i>
+        <i class="bsteam" style="--x:35%;--y:21%;--d:2.1s"></i>
+        <i class="bsteam" style="--x:67%;--y:17%;--d:1.1s"></i>
+        <i class="bsteam" style="--x:9%;--y:59%;--d:0.3s"></i>
+        <i class="bsteam" style="--x:9%;--y:59%;--d:2.4s"></i>
+        <i class="bsteam" style="--x:41%;--y:63%;--d:1.4s"></i>
+        <i class="bsteam" style="--x:41%;--y:63%;--d:3.0s"></i>
+        <i class="bsteam" style="--x:74%;--y:64%;--d:0.8s"></i>
+        <i class="bsteam" style="--x:74%;--y:64%;--d:2.6s"></i>
+      </div>
+      <i class="stage-vignette"></i>
+    </div>
+    <i class="stage-spotlight" aria-hidden="true"></i>
+    <i class="stage-grain" aria-hidden="true"></i>
+    <div class="desk-props" aria-hidden="true">
+      <img class="prop prop-keyboard" src="assets/props/keyboard.png" alt="">
+      <img class="prop prop-mug" src="assets/props/mug.png" alt="">
+      <img class="prop prop-alarm" src="assets/props/alarm.png" alt="">
+      <img class="prop prop-bottle" src="assets/props/bottle.png" alt="">
+      <img class="prop prop-board" src="assets/scene/prop-board.png" alt="">
+      <img class="prop prop-clock" src="assets/props/clock.png" alt="">
+      <img class="prop prop-printer" src="assets/props/printer.png" alt="">
+      <img class="prop prop-phone" src="assets/props/phone.png" alt="">
+      <img class="prop prop-umbrella" src="assets/props/umbrella.png" alt="">
+    <img class="prop prop-glasses" src="assets/props/glasses.png" alt="">
+    <img class="prop prop-tissuebox" src="assets/props/tissuebox.png" alt="">
+      <img class="prop prop-plant" src="assets/props/plant.png" alt="">
+    </div>
+    <div class="ruler" id="ruler" aria-hidden="true">
+      <div class="ruler-lines"></div>
+      <div class="ruler-labels" id="rulerLabels"></div>
+    </div>
+    <img class="stage-worker" src="assets/scene/worker3.png" alt="" aria-hidden="true">
+    <img class="stage-waiter" src="assets/scene/waiter2.png" alt="" aria-hidden="true">
+    <button class="lunch-ticket" id="lunchTicket" type="button">
+      <span class="lt-kicker">点餐单</span>
+      <strong class="lt-title">今天想吃什么？</strong>
+      <span class="lt-hint">说说口味，我再开卡</span>
+      <i class="lt-tail" aria-hidden="true"></i>
+    </button>
+    <i class="pack-aura" id="packAura" aria-hidden="true"></i>
+    <i class="ground-shadow" id="groundShadow" aria-hidden="true"></i>
+
+    <div class="scene" id="scene">
+      <!-- 袋口内侧彩虹光流层 -->
+      <div class="jet-anchor" id="jetAnchor" aria-hidden="true">
+        <svg class="light-jet" id="lightJet" viewBox="0 0 100 76"></svg>
+      </div>
+
+      <!-- 立体镀铝复合膜补充包 -->
+      <div class="pack" id="pack">
+        <div class="pouch-face front" aria-hidden="true">
+          <span class="tear-label" id="tearLabel">◀ 撕开封条 ⟶</span>
+          <i class="tear-guide"></i>
+          <span class="lip-shadow"><i class="foil-lip" id="bodyLip"></i></span>
+
+          <div class="pouch-foil-frame">
+            <div class="pouch-header">
+              <b class="brand-mark" id="brandLogo">今天吃啥</b>
+              <span class="edition-tag" id="editionTag">第 01 包</span>
+            </div>
+            <i class="pouch-halo-ring"></i>
+          </div>
+
+          <div class="mascot-slot" id="mascotSlot"></div>
+
+          <div class="pouch-footer">
+            <div class="pouch-foot-row">
+              <span class="pack-foot left" id="footLeft">今天吃什么</span>
+              <span class="pack-foot right" id="footRight">撕开看看</span>
+            </div>
+            <span class="pack-micro-spec" id="microSpec">按你的口味筛过一轮</span>
+          </div>
+        </div>
+
+        <div class="pouch-face back" aria-hidden="true">
+          <i class="back-fin"></i>
+          <div class="back-print-box">
+            <b class="brand-mark back-mark" id="backLogo">今天吃啥</b>
+            <p class="back-blurb" id="backBlurb">今天吃什么<br>翻一张，就吃它</p>
+            <span class="back-spec" id="backSpec">模拟数据 · 不对接真实平台</span>
+          </div>
+          <i class="back-barcode"></i>
+        </div>
+
+        <!-- 12 段可弯曲撕条容器 -->
+        <div class="tear-flap" id="tearFlap" aria-hidden="true"></div>
+
+        <!-- 扩大热区的交互抓取按钮 -->
+        <button
+          class="grab-zone"
+          id="grabZone"
+          type="button"
+          aria-label="补充包（含 5 张典藏卡牌）。按住顶部封口横向拖动撕开包装，或直接点击拆包。"
+        ></button>
+      </div>
+    </div>
+
+    <!-- 纸屑、撕口火花与翻牌冲击波画布 -->
+    <canvas class="confetti-canvas" id="confettiCanvas" aria-hidden="true"></canvas>
+  </main>
+
+  <!-- 底部手势轻提示与一体化精密控制台 -->
+  <div class="bottom-chrome">
+    <p class="gesture-hint" id="gestureHint">按住封口横向拖动撕开 · 可先摇包透视稀有度</p>
+
+    <footer class="console-dock" id="controlConsole" aria-label="抽卡与图鉴控制台">
+      <button class="console-item binder-trigger" id="binderBtn" type="button" aria-haspopup="dialog" aria-controls="binderModal">
+        <svg class="binder-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+          <rect x="3" y="2.5" width="14" height="15" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M6.8 2.5v15M10.2 7.2h3.8M10.2 10.4h2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <span class="console-meta">
+          <span class="console-kicker">今日已选</span>
+          <strong class="console-val" id="binderCount">0 / 1</strong>
+        </span>
+        <i class="binder-bar" aria-hidden="true"><i id="binderFill"></i></i>
+      </button>
+
+      <i class="console-sep" aria-hidden="true"></i>
+
+      <div class="console-item pity-meter" id="pityBadge" aria-live="polite">
+        <span class="pity-pips" aria-hidden="true">
+          <i class="pity-pip active"></i>
+          <i class="pity-pip"></i>
+          <i class="pity-pip"></i>
+        </span>
+        <span class="console-meta">
+          <span class="console-kicker">本包候选</span>
+          <strong class="console-val" id="pityText">已就位</strong>
+        </span>
+      </div>
+
+      <i class="console-sep" aria-hidden="true"></i>
+
+      <div class="console-actions" id="actionDock">
+        <button class="dock-btn secondary" id="shakeBtn" type="button">先摇摇看</button>
+        <button class="dock-btn primary" id="flipAllBtn" type="button" hidden>全部掀开</button>
+        <button class="dock-btn primary" id="againBtn" type="button" hidden>换一批</button>
+        <button class="dock-btn secondary" id="tasteBtn" type="button">改口味</button>
+      </div>
+
+      <i class="console-sep" aria-hidden="true"></i>
+
+      <button class="console-item luck-switch" id="luckBtn" type="button" aria-pressed="false" title="不看过程，直接开撕">
+        <i class="luck-led" aria-hidden="true"></i>
+        <span class="console-meta">
+          <span class="console-kicker">直接开</span>
+          <strong class="console-val" id="luckLabel">不看过程</strong>
+        </span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- 全图鉴：整本菜品库，吃过的点亮 -->
+  <div class="binder-modal" id="binderModal" role="dialog" aria-modal="true" aria-labelledby="binderTitle" hidden>
+    <div class="binder-backdrop" id="binderBackdrop"></div>
+    <section class="binder-sheet">
+      <header class="binder-head">
+        <div>
+          <p class="binder-sub" id="binderStatsText">共 97 道 · 已点亮 0 道</p>
+          <h2 class="binder-title" id="binderTitle">全图鉴</h2>
+        </div>
+        <div class="binder-actions">
+          <button class="binder-jump" id="binderJumpBtn" type="button" hidden>跳到刚选的</button>
+          <button class="binder-reset" id="resetBinderBtn" type="button">重置存档</button>
+          <button class="binder-close" id="closeBinderBtn" type="button" aria-label="关闭全图鉴">关闭</button>
+        </div>
+      </header>
+      <div class="binder-filters" id="binderFilters">
+        <div class="bf-row">
+          <span class="bf-label">菜系</span>
+          <div class="bf-chips" id="bfCuisine"></div>
+        </div>
+        <div class="bf-row">
+          <span class="bf-label">辣度</span>
+          <div class="bf-chips" id="bfSpicy"></div>
+        </div>
+        <div class="bf-row">
+          <span class="bf-label">避开</span>
+          <div class="bf-chips" id="bfAvoid"></div>
+        </div>
+      </div>
+      <div class="binder-grid" id="binderGrid"></div>
+    </section>
+  </div>
+
+  <!-- 菜品详情：配料 + 做法 -->
+  <div class="dish-detail" id="dishDetail" hidden>
+    <div class="dd-backdrop" id="ddBackdrop"></div>
+    <section class="dd-sheet" role="dialog" aria-modal="true" aria-labelledby="ddName">
+      <div class="dd-art">
+        <img id="ddImg" alt="">
+        <span class="dd-idx" id="ddIdx" hidden></span>
+      </div>
+      <button class="dd-nav dd-prev" id="ddPrev" type="button" aria-label="上一道" hidden>‹</button>
+      <button class="dd-nav dd-next" id="ddNext" type="button" aria-label="下一道" hidden>›</button>
+      <div class="dd-body">
+        <h3 class="dd-name" id="ddName"></h3>
+        <p class="dd-meta" id="ddMeta"></p>
+        <p class="dd-shop" id="ddShop"></p>
+        <h4 class="dd-h">配料</h4>
+        <p class="dd-ing" id="ddIng"></p>
+        <h4 class="dd-h">做法</h4>
+        <ol class="dd-steps" id="ddSteps"></ol>
+      </div>
+      <button class="dd-close" id="ddClose" type="button">关闭</button>
+    </section>
+  </div>
+
+  <p class="sr-only" id="liveStatus" aria-live="polite"></p>
+
+  <script type="module" src="src/main.js"></script>
+    <script type="module" src="src/bubble-budding.js"></script>
+    <script type="module" src="src/prop-interact.js"></script>
+    <script type="module" src="src/audio-pop.js"></script>
+</body>
+</html>
